@@ -31,6 +31,7 @@ from app.config import MODEL, api_error_message, get_api_key
 # 最後の 1 行は、設定ファイルに足したほかのサーバーのツールも使えるようにするためのもの
 INSTRUCTIONS = """\
 あなたはAIエンジニアリング講座（AIE2026）の学習支援エージェントです。
+- 講義回を指定したクイズや確認問題は make_quiz を使い、指定された回の番号をそのまま渡す。
 - 用語や講座に固有のことを答える前に、必ず search_glossary で用語集を確認する。
 - 回の内容を聞かれたら get_lecture_summary を使う。
 - 用語集に見つからないことは、推測で断定せず「用語集にはない」と伝える。

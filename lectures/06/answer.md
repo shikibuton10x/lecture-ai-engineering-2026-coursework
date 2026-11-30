@@ -16,14 +16,14 @@
 
 - 取り組んだレベル：実装
 - やったこと：用語集から指定回の用語を1つ選び、確認問題と答えを返す `make_quiz(lecture)` を作成してMCPサーバーに公開した。該当する用語がない場合は、用語集から利用できる回を集め、指定し直せる形で返すようにした。
-- 結果：`AIE_MODEL=gemini-3.8-flash` を指定し、有効な第2回と範囲外の第99回を `--trace` 付きで確認した。第2回は `glossary_make_quiz({'lecture': 2})` が呼ばれ、「学習率」の問題と答えが返った。第99回では次の結果がモデルに渡り、回答でも選択可能な回を案内できた。
+- 結果：`gemini-3.8-flash` で第2回のクイズを試すと、`glossary_make_quiz({'lecture': 2})` が呼ばれ、「学習率」の問題と答えが返った。手元で `AIE_MODEL=gemini-3.8-flash` を指定し、「第99回のクイズを作って」を `--trace` 付きで再実行した。次の結果がモデルに渡り、回答にも選択可能な講義回が示された。
 
   ```text
   [tool call]   glossary_make_quiz({'lecture': 99})
   [tool return] glossary_make_quiz -> 第99回の用語は用語集にありません。第1回、第2回、第3回、第4回、第6回から選んでください。…
   ```
 
-  同じメッセージで `ValueError` を送出した場合は、`[tool error]` に `Error executing tool make_quiz` が出て、用語集への追加呼び出しが発生した。提出用ブランチで `uv run --frozen pytest -q` を実行し、テスト24件とサブテスト35件が通過した。
+  同じメッセージで `ValueError` を送出した場合は、`[tool error]` に `Error executing tool make_quiz` が出て、用語集への追加呼び出しが発生した。提出用ブランチの `uv run --frozen pytest -q` ではテスト24件とサブテスト35件が通過した。
 - 気づき・疑問：範囲外の入力は、利用できる回を `return` で伝えると、モデルが具体的な修正方法を案内できた。用語集には第5回の用語が収録されていないため、最小値と最大値で範囲を決めると第5回も受け付けてしまう。実際に用語がある回から候補を作るようにした。
 
 ### 発展
@@ -39,5 +39,5 @@
   | URL接続 | `aws` の `url` にサーバーのURLを指定 | `[mcp_servers.aws]` の `url` に同じURLを指定。CLIでは `codex mcp add aws --url https://knowledge-mcp.global.api.aws` |
   | 有効になる範囲 | この演習の `app.mcp_agent` が、同じディレクトリにあるJSONを読む | `~/.codex/config.toml` はユーザー設定。プロジェクトの `.codex/config.toml` は、そのプロジェクトを信頼済みにすると読み込まれる |
 
-  Codex CLI 0.147.0 の `codex mcp get --json` に `-c` で一時設定を渡し、`glossary` は `stdio`、`aws` は `streamable_http` として解釈されることを確認した。
+  Codex CLI 0.147.0 の `codex mcp get --json` に `-c` で用語集サーバーの一時設定を渡し、手元で再確認した。`transport.type` は `stdio` で、`command` と `args` は表の指定どおりだった。同じコマンドで確認したAWS設定の `transport.type` は `streamable_http` だった。
 - 気づき・疑問：JSONからTOMLに変わっても、サブプロセスを起動する接続には `command` と `args`、運用済みのサーバーへの接続には `url` を使う。Codexで `uv run python -m app.mcp_server` を起動するときは、`app` を読み込めるように、必要に応じて `cwd` で教材リポジトリを指定できる。

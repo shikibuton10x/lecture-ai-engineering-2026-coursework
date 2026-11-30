@@ -7,6 +7,7 @@
 import json
 from functools import cache
 from pathlib import Path
+from random import choice
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 MAX_RESULTS = 3
@@ -77,3 +78,23 @@ def get_lecture_summary(lecture: int) -> str:
         available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
+
+
+def make_quiz(lecture: int) -> str:
+    """指定された講義回の用語から、確認問題を1問と答えを返す。
+
+    「第2回のクイズを作って」のように、講義回を指定して復習問題を
+    求められたときに使う。lecture にはユーザーが指定した回の番号を渡す。
+    """
+    glossary = load_glossary()
+    terms = [entry for entry in glossary if entry["lecture"] == lecture]
+    if not terms:
+        available = sorted({entry["lecture"] for entry in glossary})
+        choices = "、".join(f"第{number}回" for number in available)
+        return f"第{lecture}回の用語は用語集にありません。{choices}から選んでください。"
+
+    entry = choice(terms)
+    return json.dumps(
+        {"question": f"「{entry['term']}」の意味は何ですか？", "answer": entry["definition"]},
+        ensure_ascii=False,
+    )

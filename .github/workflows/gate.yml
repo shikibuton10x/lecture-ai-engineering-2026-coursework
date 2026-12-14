@@ -1,0 +1,40 @@
+name: 品質ゲート
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_PYTHON: "3.12"
+      AIE_MODEL: gemini-3.8-flash
+      PYDANTIC_AI_NO_BANNER: "1"
+      HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: uv を入れて、依存パッケージをそろえる
+        run: |
+          pipx install uv
+          uv sync --frozen
+
+      - name: 段階0（テスト。API キーは使わない）
+        run: uv run --frozen python -m app.gate --stage 0 --no-record
+
+      - name: 段階1（退行ケース。API キーを使う）
+        if: env.HAS_GEMINI_KEY == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run --frozen python -m app.gate --no-record
+
+      - name: API キーが未登録のときの知らせ
+        if: env.HAS_GEMINI_KEY != 'true'
+        run: echo "::warning::GEMINI_API_KEY が Actions の secret に登録されていないので、段階1は走らせていません"

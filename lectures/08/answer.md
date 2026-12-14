@@ -56,3 +56,18 @@ MLflow で3つの run を比べると、モデル・ツール・検索索引・�
 テストは追加分15件を含む43件が通り、`gemini-3.8-flash` で再実行した退行ケースも3件すべて合格した。演習と基礎で保存した36回答を再判定すると、合格33件・不合格3件で各回答の判定は変わらなかった。一方、合格した33回答のコピーに未取得の p.99 を追記すると、33件とも追加ルールだけが不合格になった。
 
 **気づき**　正しいページに誤ったページを1つ混ぜても、従来の「根拠の回」は通る。今回の照合でこの混在を検出できた。ただし、取得済みの別ページを誤って引用した場合は通るので、記述を裏付ける箇所が実際にあるかは本文と照らす必要がある。
+
+### 発展　PRで出典の指示を削除し、品質ゲートの判定を確かめる
+
+[検証用PR #8](https://github.com/shikibuton10x/lecture-ai-engineering-2026-coursework/pull/8)（`lec08-gate-test` → `lec08`）で、`app/agent.py` の出典形式を指定する1行を削除し、同じPRで `git revert` して元に戻した。GitHub Actions のモデルを `gemini-3.8-flash` に固定し、同じ3問で比較した。
+
+| 出典の指示（ハッシュ） | 段階0のテスト | 段階1の退行ケース | 出典付与率 | PRのチェック |
+| --- | ---: | ---: | ---: | --- |
+| 削除（`f5b3ae3f5037`） | 43/43 | 0/3 | 0% | [失敗](https://github.com/shikibuton10x/lecture-ai-engineering-2026-coursework/actions/runs/49224990999) |
+| 復元（`b922c00126d0`） | 43/43 | 3/3 | 100% | [成功](https://github.com/shikibuton10x/lecture-ai-engineering-2026-coursework/actions/runs/49225174122) |
+
+両方とも3問すべてで検索に成功した。削除時は全問で「出典」「根拠の回」「出典のページ」が不合格になり、段階1が終了コード1で止まった。復元後は全問で5項目すべてが通り、PRの差分が0件になったことを確認してマージせずに閉じた。
+
+**気づき**　削除時のLoRAの回答には「第2回講義資料（p.51-52）」とあった。3項目とも同じ正規表現で抽出した出典を使うため、形式が崩れると回もページも照合できない。3項目の失敗だけから、誤ったページを引用したとは判断できない。
+
+今回はPR上の判定までを確認した。チームで運用するなら、[ブランチ保護](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)で `gate` の成功を必須にする。ただし、今の設定ではAPIキーがないと段階1をスキップしても成功するため、退行評価の完了も必須条件に加えたい。また、`.github/workflows/`、`app/gate.py`、`data/eval/` と `.github/CODEOWNERS` 自体のレビュー担当者を [CODEOWNERS](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners) で指定し、その承認を必須にする。
